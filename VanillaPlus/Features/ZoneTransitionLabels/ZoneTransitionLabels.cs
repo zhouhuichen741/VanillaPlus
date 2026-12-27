@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
+using KamiToolKit.UI.Overlays.UiOverlay;
 using VanillaPlus.Classes;
 using VanillaPlus.Enums;
 
@@ -14,18 +15,25 @@ public class ZoneTransitionLabels : GameModification {
         Authors = ["Abyeon"],
     };
 
+    private OverlayController? overlayController;
     private ZoneWatcher? zoneWatcher;
-    private ZoneLabelNode? overlayNode;
 
     public override async Task OnEnableAsync() {
         zoneWatcher = new ZoneWatcher();
 
-        await INativeOverlayProvider.Get().AddNodeAsync(() => overlayNode = new ZoneLabelNode(zoneWatcher) { Size = new Vector2(300.0f, 30.0f) }, 0);
+        overlayController = new OverlayController();
+        await overlayController.EnableAsync();
+
+        await IFramework.Get().Run(() => {
+            overlayController.AddNode(new ZoneLabelNode(zoneWatcher) {
+                Size = new Vector2(300.0f, 30.0f),
+            });
+        });
     }
 
     public override async Task OnDisableAsync() {
-        await INativeOverlayProvider.Get().DisposeNodeAsync(overlayNode, 0);
-        overlayNode = null;
+        await overlayController.DisposeAsyncSafe();
+        overlayController = null;
 
         zoneWatcher?.Dispose();
         zoneWatcher = null;

@@ -10,6 +10,7 @@ using KamiToolKit.UI.Overlays.UiOverlay;
 namespace VanillaPlus.Features.CurrencyOverlay;
 
 public unsafe class CurrencyOverlayNode : OverlayNode {
+    public override OverlayLayer OverlayLayer => OverlayLayer.BehindUserInterface;
 
     private readonly IconImageNode iconImageNode;
     private readonly CounterNode countNode;

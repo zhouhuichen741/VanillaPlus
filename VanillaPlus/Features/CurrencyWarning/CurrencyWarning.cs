@@ -14,6 +14,7 @@ using KamiToolKit.Data.ListItemNodes;
 using KamiToolKit.UI.Nodes;
 using KamiToolKit.UI.Nodes.Components;
 using KamiToolKit.UI.Nodes.Layout;
+using KamiToolKit.UI.Overlays.UiOverlay;
 using Lumina.Excel.Sheets;
 using VanillaPlus.Classes;
 using VanillaPlus.Enums;
@@ -30,8 +31,7 @@ public class CurrencyWarning : GameModification {
 
     private CurrencyWarningConfig? config;
 
-    private CurrencyTooltipNode? tooltipNode;
-    private CurrencyWarningOverlayNode? warningNode;
+    private OverlayController? overlayController;
 
     private ListNode<Item, ItemListItemNode>? warningSettingsListNode;
     private Regex? warningSearchRegex;
@@ -48,14 +48,17 @@ public class CurrencyWarning : GameModification {
     public override async Task OnEnableAsync() {
         config = await CurrencyWarningConfig.Load();
 
-        // Because these nodes depend on each other they have to be added in this specific order.
+        overlayController = new OverlayController();
+        await overlayController.EnableAsync();
+
         await IFramework.Get().Run(() => {
-            INativeOverlayProvider.Get().AddNode(tooltipNode = new CurrencyTooltipNode {
+            var tooltipNode = new CurrencyTooltipNode {
                 Config = config,
                 IsVisible = false,
-            }, 5);
+            };
+            overlayController.AddNode(tooltipNode);
 
-            INativeOverlayProvider.Get().AddNode(warningNode = new CurrencyWarningOverlayNode {
+            overlayController.AddNode(new CurrencyWarningOverlayNode {
                 Config = config,
                 Size = new Vector2(48.0f, 48.0f),
                 TooltipNode = tooltipNode,
@@ -63,16 +66,13 @@ public class CurrencyWarning : GameModification {
                     config?.Position = thisNode.Position;
                     config?.Save();
                 },
-            }, 4);
+            });
         });
     }
 
     public override async Task OnDisableAsync() {
-        await INativeOverlayProvider.Get().DisposeNodeAsync(tooltipNode, 5);
-        tooltipNode = null;
-
-        await INativeOverlayProvider.Get().DisposeNodeAsync(warningNode, 4);
-        warningNode = null;
+        await overlayController.DisposeAsyncSafe();
+        overlayController = null;
 
         config = null;
     }
